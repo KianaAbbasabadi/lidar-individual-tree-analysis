@@ -5,7 +5,7 @@
 **Estimating height, crown, stem and volume metrics of individual trees from LiDAR point clouds**
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Jupyter](https://img.shields.io/badge/Notebook-Jupyter-F37626?logo=jupyter&logoColor=white)](notebooks/Code4.ipynb)
+[![Jupyter](https://img.shields.io/badge/Notebook-Jupyter-F37626?logo=jupyter&logoColor=white)](notebooks/tree_parameter_analysis.ipynb)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 <img src="results/figures/height_map.png" width="600" alt="Height map of the three analysed trees">
@@ -81,7 +81,7 @@ File names are case-sensitive on Linux and Colab.
 
 ### Run on Google Colab (recommended)
 
-1. Open `notebooks/Code4.ipynb` in Colab.
+1. Open `notebooks/tree_parameter_analysis.ipynb` in Colab.
 2. Upload the four PLY files to `/content`.
 3. Check `GLOBAL_SHIFT` (see the note below).
 4. Run all cells.
@@ -94,7 +94,7 @@ cd lidar-individual-tree-analysis
 python -m venv .venv
 source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-jupyter notebook notebooks/Code4.ipynb
+jupyter notebook notebooks/tree_parameter_analysis.ipynb
 ```
 
 Place the PLY files in `data/input/` and set `DATA_DIR = Path("../data/input")`. Outputs are written to the same folder. Skip the last cell, which only works on Colab.
