@@ -127,6 +127,7 @@ See [results/README.md](results/README.md) for the output inventory.
 ├── docs/
 │   └── methodology.md
 ├── notebooks/
+│   ├── Code4.ipynb  # original notebook, unchanged
 │   └── README.md
 └── results/
     ├── figures/
@@ -154,3 +155,22 @@ This workflow analyzes three already-segmented tree clouds. It does not evaluate
 ---
 
 If you use or adapt this workflow, please cite this repository and describe the input point-cloud source and processing settings used.
+
+
+## Result previews
+
+### Individual tree diagrams
+
+![Tree 1](results/figures/tree1_tree_scheme.png)
+
+![Tree 2](results/figures/tree2_tree_scheme.png)
+
+![Tree 3](results/figures/tree3_tree_scheme.png)
+
+### Parameter and comparison figures
+
+![Tree parameter comparison](results/figures/comparison_trees.png)
+
+![Height map](results/figures/height_map.png)
+
+The full-resolution figures are available in [`results/figures/`](results/figures/), and the tabular metrics are in [`results/tables/tree_parameters.csv`](results/tables/tree_parameters.csv).
