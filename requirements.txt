@@ -1,0 +1,8 @@
+numpy
+matplotlib
+scikit-image
+plyfile
+pandas
+openpyxl
+jupyter
+notebook
