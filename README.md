@@ -1,176 +1,129 @@
 <div align="center">
 
-# LiDAR Individual Tree Parameter Analysis
+# 🌲 LiDAR Individual Tree Analysis
 
-**Individual-tree metrics from terrestrial / airborne LiDAR point clouds**
+**Estimating height, crown, stem and volume metrics of individual trees from LiDAR point clouds**
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Jupyter](https://img.shields.io/badge/Notebook-Jupyter-F37626?logo=jupyter&logoColor=white)](https://jupyter.org/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Jupyter](https://img.shields.io/badge/Notebook-Jupyter-F37626?logo=jupyter&logoColor=white)](notebooks/Code4.ipynb)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-A reproducible notebook workflow for estimating and comparing structural parameters of three individual trees from PLY point clouds.
+<img src="results/figures/height_map.png" width="600" alt="Height map of the three analysed trees">
 
 </div>
 
----
-
 ## Overview
 
-This project calculates structural metrics for three segmented tree point clouds using Python. A ground point cloud is used to estimate local ground elevation, while each tree cloud is used to derive stem, crown, height, and volume-related measurements.
+This project takes a ground point cloud and three pre-segmented tree point clouds (PLY) and derives the main structural parameters of each tree:
 
-The workflow produces:
-- Individual tree parameter estimates.
-- A combined CSV table and Excel exports.
-- Crown-volume sensitivity results for multiple voxel sizes.
-- Annotated tree diagrams and per-tree parameter plots.
-- A six-metric comparison chart and a spatial height map.
+- 📏 Total height, crown base height and crown width
+- ⭕ Diameter at breast height, using least-squares circle fitting
+- 🧊 Crown volume (voxel occupancy) and bole volume (stacked cylinders)
+- 🔍 Sensitivity of crown volume to voxel size
+- 📊 Annotated tree diagrams, comparison charts and a height map
 
-> **Scope:** The notebook expects pre-existing PLY files for the ground and three individual trees. Point-cloud acquisition, classification, ground filtering, and individual-tree segmentation are upstream inputs and are not performed by this notebook.
+## Results
 
-## Input data
+| Tree | TH (m) | CW (m) | DBH (m) | CBH (m) | CV (m³) | BCV (m³) |
+|:----:|-------:|-------:|--------:|--------:|--------:|---------:|
+| 1 | 7.03 | 2.06 | 0.089 | 2.25 | 2.26 | 0.014 |
+| 2 | 13.88 | 2.84 | 0.201 | 3.50 | 8.23 | 0.104 |
+| 3 | 7.02 | 1.55 | 0.092 | 2.00 | 2.33 | 0.015 |
 
-Place the following four files in the notebook's data directory (or update `DATA_DIR` in the notebook):
+Mean tree height is **9.31 m**. Tree 2 is about twice as tall as the other two and has the largest crown and stem.
 
-| File | Description |
+<table>
+  <tr>
+    <td><img src="results/figures/tree1_tree_scheme.png" alt="Tree 1 parameters"></td>
+    <td><img src="results/figures/tree2_tree_scheme.png" alt="Tree 2 parameters"></td>
+    <td><img src="results/figures/tree3_tree_scheme.png" alt="Tree 3 parameters"></td>
+  </tr>
+</table>
+
+![Comparison of tree parameters](results/figures/comparison_trees.png)
+
+## Method
+
+```mermaid
+flowchart LR
+    A[PLY point clouds] --> B[Height normalization]
+    B --> C[Stem location and DBH]
+    B --> D[Crown base height]
+    D --> E[Crown width and volume]
+    C --> F[Bole volume]
+    D --> F
+```
+
+| Metric | How it is estimated |
 |---|---|
-| `Ground.ply` | Ground points used for local height normalization |
-| `tree1.ply` | Segmented point cloud for tree 1 |
-| `tree2.ply` | Segmented point cloud for tree 2 |
-| `tree3.ply` | Segmented point cloud for tree 3 |
+| **Height normalization** | Subtracts the median elevation of ground points within 3 m of each tree |
+| **TH** | Maximum normalized height |
+| **DBH, X, Y** | Circle fit, with outlier trimming, to a thin slice at 1.3 m |
+| **CBH** | First level above 1 m where four consecutive 0.25 m layers exceed a width threshold (30% of the 95th-percentile layer width) |
+| **CW** | Mean of the X and Y extents of the crown points |
+| **CV** | Number of occupied crown voxels × voxel volume (0.10 m voxels) |
+| **BCV** | Sum of cylindrical stem sections up to CBH, plus an extra 0.5 m section using the last diameter |
 
-The point clouds are not included in this repository. Add your own data locally; do not commit large or restricted source datasets.
+Crown-volume sensitivity is tested with voxel sizes of 0.05, 0.10, 0.20 and 0.30 m. Full details are in [docs/methodology.md](docs/methodology.md).
 
-## Metrics
+## Getting Started
 
-| Abbreviation | Meaning | Unit |
-|---|---|---|
-| TH | Total tree height | m |
-| CW | Crown width (mean of X and Y extents) | m |
-| DBH | Diameter at breast height (1.3 m) | m |
-| CBH | Crown base height | m |
-| CV | Crown volume estimated by voxel occupancy | m³ |
-| BCV | Bole volume estimated by layered stem sections | m³ |
-| X, Y | Estimated stem-center coordinates | m |
+### Input data
 
-## Workflow
+The point clouds are **not included** in this repository. You need four files:
 
-1. **Load PLY files** and read XYZ coordinates.
-2. **Apply the configured global shift** when coordinates appear to be in the shifted local coordinate system.
-3. **Normalize heights** using nearby ground points for each tree.
-4. **Estimate stem position** from points between 0.6 m and 2.0 m above local ground.
-5. **Estimate DBH** by fitting a circle to stem points around the 1.3 m level.
-6. **Voxelize the tree cloud** using the configured reference voxel size.
-7. **Estimate CBH** from consecutive horizontal layers whose XY spread exceeds the computed threshold.
-8. **Estimate crown width and crown volume**, then calculate bole volume from layered stem sections.
-9. **Run voxel sensitivity analysis** at 0.05, 0.10, 0.20, and 0.30 m.
-10. **Export tables and figures** for interpretation and comparison.
+| File | Content |
+|---|---|
+| `Ground.ply` | Ground points |
+| `tree1.ply`, `tree2.ply`, `tree3.ply` | One segmented tree each |
 
-The Otsu threshold is also calculated and shown in the voxel-height distribution plots; the CBH value in the current implementation is selected by the consecutive-layer spread criterion described above.
+File names are case-sensitive on Linux and Colab.
 
-## Quick start
+### Run on Google Colab (recommended)
 
-### 1. Clone the repository
+1. Open `notebooks/Code4.ipynb` in Colab.
+2. Upload the four PLY files to `/content`.
+3. Check `GLOBAL_SHIFT` (see the note below).
+4. Run all cells.
+
+### Run locally
 
 ```bash
 git clone https://github.com/KianaAbbasabadi/lidar-individual-tree-analysis.git
 cd lidar-individual-tree-analysis
-```
-
-### 2. Create an environment and install dependencies
-
-```bash
 python -m venv .venv
-```
-
-Activate it, then run:
-
-```bash
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+jupyter notebook notebooks/Code4.ipynb
 ```
 
-### 3. Add the input files
+Place the PLY files in `data/input/` and set `DATA_DIR = Path("../data/input")`. Outputs are written to the same folder. Skip the last cell, which only works on Colab.
 
-Place `Ground.ply`, `tree1.ply`, `tree2.ply`, and `tree3.ply` in the folder configured by `DATA_DIR`.
+> **Note:** `GLOBAL_SHIFT` is set to `[998.77, 1997.64, 0.0]`, the CloudCompare shift of the original data. It is added automatically when all X values are below 500. Change it to match your own export.
 
-### 4. Run the notebook
+For optional interactive 3D views, install `open3d` and set `SHOW_3D = True`.
 
-Open the project notebook in Jupyter or Google Colab and execute the cells in order. Update `DATA_DIR` and `GLOBAL_SHIFT` if your files require different settings.
-
-For optional interactive 3D windows, install Open3D separately, set `SHOW_3D = True`, and run in a desktop environment with graphical display support.
-
-## Outputs
-
-The notebook writes its outputs to the configured working directory, including:
-
-- `tree_parameters.csv`
-- `tree1_tree_scheme.png`, `tree2_tree_scheme.png`, `tree3_tree_scheme.png`
-- `tree1_parameters.png`, `tree2_parameters.png`, `tree3_parameters.png`
-- `comparison_trees.png`
-- `height_map.png`
-- `voxel_sensitivity.xlsx`
-- `tree_parameters.xlsx` (created from the CSV export)
-- `Project4_Results.zip` (Google Colab download cell)
-
-See [results/README.md](results/README.md) for the output inventory.
-
-## Repository structure
+## Repository Structure
 
 ```text
-.
-├── README.md
-├── LICENSE
-├── requirements.txt
-├── .gitignore
-├── data/
-│   ├── input/
-│   └── README.md
-├── docs/
-│   └── methodology.md
-├── notebooks/
-│   ├── Code4.ipynb  # original notebook, unchanged
-│   └── README.md
-└── results/
-    ├── figures/
-    ├── tables/
-    └── README.md
+├── data/          # Input data instructions
+├── docs/          # Methodology
+├── notebooks/     # Analysis notebook
+├── results/       # Figures and parameter table
+└── requirements.txt
 ```
-
-## Reproducibility notes
-
-- Reference voxel size: **0.10 m**.
-- Layer thickness: **0.25 m**.
-- Crown-volume sensitivity voxel sizes: **0.05, 0.10, 0.20, and 0.30 m**.
-- The notebook's configured global shift is `[998.77, 1997.64, 0.0]`; verify it against the coordinate convention of your own PLY exports.
-- The notebook requires at least three non-collinear points at DBH height and nearby ground points within its configured search radius.
-- Results depend on the input point clouds, point density, segmentation quality, coordinate reference, and parameter settings.
 
 ## Limitations
 
-This workflow analyzes three already-segmented tree clouds. It does not evaluate segmentation accuracy against reference labels, and it does not independently validate the derived tree metrics against field measurements. The voxel-based crown volume is an occupancy estimate whose value changes with voxel size.
+- Ground filtering and tree segmentation are done beforehand and are not part of this notebook.
+- Results have not been validated against field measurements.
+- Crown volume depends strongly on voxel size and point density.
+- The method has only been applied to three trees; thresholds may need tuning for other data.
 
 ## Author
 
-**Kiana Abbasabadi**
+**Kiana Abbasabadi** · [GitHub](https://github.com/KianaAbbasabadi)
 
----
+## License
 
-If you use or adapt this workflow, please cite this repository and describe the input point-cloud source and processing settings used.
-
-
-## Result previews
-
-### Individual tree diagrams
-
-![Tree 1](results/figures/tree1_tree_scheme.png)
-
-![Tree 2](results/figures/tree2_tree_scheme.png)
-
-![Tree 3](results/figures/tree3_tree_scheme.png)
-
-### Parameter and comparison figures
-
-![Tree parameter comparison](results/figures/comparison_trees.png)
-
-![Height map](results/figures/height_map.png)
-
-The full-resolution figures are available in [`results/figures/`](results/figures/), and the tabular metrics are in [`results/tables/tree_parameters.csv`](results/tables/tree_parameters.csv).
+Released under the [MIT License](LICENSE).
